@@ -34,6 +34,7 @@ Usage:
 Commands:
   scan        Scan a file or directory
   compile     Compile rules to binary form
+  pack        Compile rules into a verifiable rule package
   dump        Show the data produced by YARA modules for a file
   deps        Show rule dependencies
   fmt         Format YARA source files
@@ -53,6 +54,7 @@ Click on the commands below to learn more about them:
 
 * [`scan`](#scan)
 * [`compile`](#compile)
+* [`pack`](#pack)
 * [`dump`](#dump)
 * [`deps`](#deps)
 * [`fmt`](#fmt)
@@ -90,7 +92,10 @@ source code. When this flag is used you must provide a single `<RULES_PATH>`.
 YARA-X can't accept multiple files that contain compiled rules, however you
 can compile multiple YARA source files into a single compiled file.
 
-YARA rules are compiled using the [compile](#compile) command.
+YARA rules are compiled using the [compile](#compile) command. The file can
+also be a verifiable rule package produced by the [pack](#pack) command; in
+that case the package is verified against its manifest before scanning (see
+[pack](#pack) and [--verify-deps](#--verify-deps)).
 
 ### --count, -c
 
@@ -405,6 +410,14 @@ CPU cores.
 
 Abort scanning after the given number of seconds.
 
+### --verify-deps
+
+When `<RULES_PATH>` is a rule package produced by the [pack](#pack) command,
+re-hash the source files recorded in the package manifest and fail if any of
+them is missing or has changed since the package was built. This guarantees
+that the scan results come from the same rule version that the package was
+built from.
+
 
 ------
 
@@ -454,6 +467,69 @@ See [--ignore-module](#--ignore-module-module) for the scan command.
 
 Specify the path for the output binary file containing the compiled rules. By
 default, is `output.yarc`.
+
+### --path-as-namespace
+
+See [--path-as-namespace](#--path-as-namespace) for the scan command.
+
+### --relaxed-re-syntax
+
+See [--relaxed-re-syntax](#--relaxed-re-syntax) for the scan command.
+
+------
+
+## pack
+
+This command compiles one or more YARA source files into a single verifiable
+rule package. Like with [compile](#compile), the package can be passed later
+to the [scan](#scan) command by using the `--compiled-rules` option, but in
+addition the package carries a manifest that records the SHA-256 of the
+compiled rules and of every source file that contributed to them, including
+files pulled in via `include` statements.
+
+When the [scan](#scan) command loads a rule package it verifies the integrity
+of the compiled rules against the manifest before scanning, so a corrupt or
+truncated package file is rejected instead of silently producing matches from
+a different rule version. With the `--verify-deps` option, `scan` also
+re-hashes the source files and fails if any of them changed since the package
+was built.
+
+The package is written atomically: it is fully written to a temporary file
+first and then renamed over the output path. Readers always see either the
+complete previous package or the complete new one, even if `pack` is
+cancelled or fails midway.
+
+The syntax for this command is:
+
+```
+yr pack [OPTIONS] <[NAMESPACE:]RULES_PATH>...
+```
+
+`<RULES_PATH>` behaves exactly like in the [compile](#compile) command.
+
+### --define <VAR=VALUE>
+
+See [--define](#--define-varvalue) for the scan command.
+
+### --disable-warnings
+
+See [--disable-warnings](#--disable-warnings) for the scan command.
+
+### --include-dir <PATH>, -I <PATH>
+
+See [--include-dir](#--include-dir-path--i-path) for the scan command.
+
+### --ignore-invalid-rules
+
+See [--ignore-invalid-rules](#--ignore-invalid-rules) for the scan command.
+
+### --ignore-module <MODULE>
+
+See [--ignore-module](#--ignore-module-module) for the scan command.
+
+### --output <OUTPUT_PATH>
+
+Specify the path for the output rule package. By default, is `output.yarx`.
 
 ### --path-as-namespace
 

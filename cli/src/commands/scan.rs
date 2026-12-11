@@ -1,6 +1,5 @@
 use std::borrow::Cow;
 use std::cmp::min;
-use std::fs::File;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -25,7 +24,7 @@ use crate::commands::{
 };
 use crate::console::Draw;
 use crate::walk::Message;
-use crate::{help, walk};
+use crate::{help, package, walk};
 
 #[derive(Clone, ValueEnum)]
 enum OutputFormats {
@@ -122,6 +121,9 @@ pub fn scan() -> Command {
             arg!(-t --"tag" <TAG>)
                 .help("Print only rules tagged as TAG")
                 .value_parser(value_parser!(String)),
+            arg!(--"verify-deps")
+                .help("Verify that the source files recorded in a rule package have not changed")
+                .long_help(help::VERIFY_DEPS_LONG_HELP),
             arg!(-p --"threads" <NUM_THREADS>)
                 .help("Use the given number of threads")
                 .long_help(help::THREADS_LONG_HELP)
@@ -192,6 +194,7 @@ pub fn exec_scan(args: &ArgMatches, config: &Config) -> anyhow::Result<()> {
     let recursive = args.get_one::<usize>("recursive");
     let no_mmap = args.get_flag("no-mmap");
     let fast_scan = args.get_flag("fast-scan");
+    let verify_deps = args.get_flag("verify-deps");
     let only_tag = args.get_one::<String>("tag");
     let max_matches_per_pattern =
         args.get_one::<usize>("max-matches-per-pattern");
@@ -253,10 +256,42 @@ pub fn exec_scan(args: &ArgMatches, config: &Config) -> anyhow::Result<()> {
             );
         }
 
-        let file = File::open(rules_path)
+        let bytes = std::fs::read(rules_path)
             .with_context(|| format!("can not open {:?}", rules_path))?;
 
-        let rules = Rules::deserialize_from(file)?;
+        // A file produced by `yr pack` is a rule package: it carries a
+        // manifest with the SHA-256 of the compiled rules, which is verified
+        // before deserializing so that a corrupt or stale cache can never
+        // produce matches from a different rule version. Anything else is
+        // treated as a plain compiled rules file, as before.
+        let rules = if package::is_package(&bytes) {
+            let (manifest, rules) = package::read_package(&bytes)
+                .with_context(|| {
+                    format!("invalid rule package {:?}", rules_path)
+                })?;
+
+            if verify_deps {
+                let drifted = package::verify_sources(&manifest);
+                if !drifted.is_empty() {
+                    bail!(
+                        "rule package is out of date, {} source file(s) changed or missing: {}",
+                        drifted.len(),
+                        drifted.join(", ")
+                    );
+                }
+            }
+
+            rules
+        } else {
+            if verify_deps {
+                bail!(
+                    "'{}' requires a rule package produced by `yr pack`",
+                    Paint::bold("--verify-deps")
+                );
+            }
+
+            Rules::deserialize(bytes)?
+        };
 
         // If the user is defining external variables, make sure that these
         // variables are valid. A scanner is created only with the purpose
@@ -270,7 +305,13 @@ pub fn exec_scan(args: &ArgMatches, config: &Config) -> anyhow::Result<()> {
 
         rules
     } else {
-        compile_rules(rules_path, args, config)?.0
+        if verify_deps {
+            bail!(
+                "'{}' requires a rule package produced by `yr pack`",
+                Paint::bold("--verify-deps")
+            );
+        }
+        compile_rules(rules_path, args, config)?.rules
     };
 
     let rules_ref = &rules;

@@ -179,7 +179,7 @@ pub fn exec_fix_warnings(
         .get_many::<(Option<String>, PathBuf)>("[NAMESPACE:]RULES_PATH")
         .unwrap();
 
-    let (rules, _) = compile_rules(rules_path, args, config)?;
+    let rules = compile_rules(rules_path, args, config)?.rules;
 
     let mut patches_per_origin: HashMap<String, Vec<(usize, Patch)>> =
         HashMap::new();

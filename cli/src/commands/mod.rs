@@ -7,6 +7,7 @@ mod dump;
 mod fix;
 mod fmt;
 mod modules;
+mod pack;
 mod scan;
 
 pub use check::*;
@@ -19,6 +20,7 @@ pub use dump::*;
 pub use fix::*;
 pub use fmt::*;
 pub use modules::*;
+pub use pack::*;
 pub use scan::*;
 
 use std::borrow::Cow;
@@ -71,6 +73,7 @@ pub fn cli() -> Command {
         .subcommands(vec![
             commands::scan(),
             commands::compile(),
+            commands::pack(),
             commands::check(),
             #[cfg(feature = "debug-cmd")]
             commands::debug(),
@@ -255,11 +258,29 @@ pub fn compilation_args() -> [Arg; 7] {
     ]
 }
 
+/// The result of compiling a set of YARA sources with [`compile_rules`].
+pub struct CompileOutput {
+    /// The compiled rules.
+    pub rules: Rules,
+    /// Rules that were ignored, with the reason for ignoring them. Only
+    /// non-empty with `--ignore-invalid-rules`.
+    pub ignored_rules: Vec<(String, String)>,
+    /// The full list of source files that contributed to the compilation:
+    /// both the files found while walking the given paths and the files
+    /// pulled in via `include` statements. The list is sorted and
+    /// deduplicated, and can be used for tracking the dependencies of the
+    /// compiled rules.
+    pub source_files: Vec<PathBuf>,
+}
+
+/// Compiles the rules found in the given paths.
+///
+/// See [`CompileOutput`] for the details of what's returned.
 pub fn compile_rules<'a, P>(
     paths: P,
     args: &ArgMatches,
     config: &Config,
-) -> Result<(Rules, Vec<(String, String)>), anyhow::Error>
+) -> Result<CompileOutput, anyhow::Error>
 where
     P: Iterator<Item = &'a (Option<String>, PathBuf)>,
 {
@@ -272,6 +293,7 @@ where
     let mut last_render: Option<Instant> = None;
 
     let mut state = CompileState::new();
+    let mut source_files: Vec<PathBuf> = Vec::new();
 
     for (namespace, path) in paths {
         let mut w = Walker::path(path);
@@ -300,6 +322,8 @@ where
                 let src = fs::read(file_path).with_context(|| {
                     format!("can not read `{}`", file_path.display())
                 })?;
+
+                source_files.push(file_path.to_path_buf());
 
                 let src = SourceCode::from(src.as_slice())
                     .with_origin(file_path.to_string_lossy());
@@ -368,9 +392,17 @@ where
         })
         .collect();
 
+    // Files pulled in via `include` statements are dependencies too.
+    source_files.extend(compiler.included_files().iter().cloned());
+
     let rules = compiler.build();
 
-    Ok((rules, ignored_rules))
+    // The dependency list is sorted and deduplicated so that the resulting
+    // package manifests are deterministic for the same set of sources.
+    source_files.sort();
+    source_files.dedup();
+
+    Ok(CompileOutput { rules, ignored_rules, source_files })
 }
 
 struct CompileState {

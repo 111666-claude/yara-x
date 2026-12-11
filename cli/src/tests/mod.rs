@@ -7,4 +7,5 @@ mod fix;
 mod fmt;
 mod man;
 mod modules;
+mod pack;
 mod scan;

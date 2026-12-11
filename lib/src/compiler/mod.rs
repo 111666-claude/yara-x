@@ -328,6 +328,12 @@ pub struct Compiler<'a> {
     /// relative includes.
     include_stack: Vec<PathBuf>,
 
+    /// Paths of all the files that have been successfully included by the
+    /// sources added to this compiler, in the order they were included.
+    /// This allows callers to track the full set of file dependencies that
+    /// were used for producing the compiled rules.
+    included_files: Vec<PathBuf>,
+
     /// Used for generating error and warning reports.
     report_builder: ReportBuilder,
 
@@ -576,6 +582,7 @@ impl<'a> Compiler<'a> {
             include_dirs: None,
             includes_enabled: true,
             include_stack: Vec::new(),
+            included_files: Vec::new(),
             regex_sets: FxHashMap::default(),
             literal_sets: FxHashMap::default(),
             rule_constraints: Vec::new(),
@@ -1162,6 +1169,18 @@ impl<'a> Compiler<'a> {
         self.errors.as_slice()
     }
 
+    /// Returns the paths of the files that have been included by the sources
+    /// added to this compiler, in the order they were included.
+    ///
+    /// This tracks every file that was successfully read as a result of an
+    /// `include` statement, across all invocations of [`Compiler::add_source`].
+    /// Together with the source files passed to [`Compiler::add_source`], this
+    /// is the full set of file dependencies that produced the compiled rules.
+    #[inline]
+    pub fn included_files(&self) -> &[PathBuf] {
+        self.included_files.as_slice()
+    }
+
     /// Returns the warnings emitted by the compiler.
     ///
     /// This method returns every warning issued during the compilation,
@@ -1633,7 +1652,8 @@ impl Compiler<'_> {
                             included_path.to_string_lossy().replace("\\", "/"),
                         );
 
-                    self.include_stack.push(included_path);
+                    self.include_stack.push(included_path.clone());
+                    self.included_files.push(included_path);
 
                     // Any error generated while processing the included source
                     // code will be added to `self.errors`. The error returned

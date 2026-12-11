@@ -4,7 +4,7 @@
 .SH NAME
 yr\-scan \- Scan a file or directory
 .SH SYNOPSIS
-\fByr scan\fR [\fB\-C\fR|\fB\-\-compiled\-rules\fR] [\fB\-c\fR|\fB\-\-count\fR] [\fB\-\-cpu\-limit\fR] [\fB\-d\fR|\fB\-\-define\fR] [\fB\-\-disable\-console\-logs\fR] [\fB\-w\fR|\fB\-\-disable\-warnings\fR] [\fB\-\-exclude\fR] [\fB\-f\fR|\fB\-\-fast\-scan\fR] [\fB\-\-ignore\-invalid\-rules\fR] [\fB\-I\fR|\fB\-\-ignore\-module\fR] [\fB\-\-include\-dir\fR] [\fB\-\-max\-matches\-per\-pattern\fR] [\fB\-x\fR|\fB\-\-module\-data\fR] [\fB\-n\fR|\fB\-\-negate\fR] [\fB\-\-no\-mmap\fR] [\fB\-o\fR|\fB\-\-output\-format\fR] [\fB\-\-path\-as\-namespace\fR] [\fB\-m\fR|\fB\-\-print\-meta\fR] [\fB\-e\fR|\fB\-\-print\-namespace\fR] [\fB\-s\fR|\fB\-\-print\-strings\fR] [\fB\-g\fR|\fB\-\-print\-tags\fR] [\fB\-\-profiling\fR] [\fB\-r\fR|\fB\-\-recursive\fR] [\fB\-\-relaxed\-re\-syntax\fR] [\fB\-\-scan\-list\fR] [\fB\-z\fR|\fB\-\-skip\-larger\fR] [\fB\-t\fR|\fB\-\-tag\fR] [\fB\-p\fR|\fB\-\-threads\fR] [\fB\-a\fR|\fB\-\-timeout\fR] [\fB\-h\fR|\fB\-\-help\fR] <\fI[NAMESPACE:]RULES_PATH\fR> <\fITARGET_PATH\fR>
+\fByr scan\fR [\fB\-C\fR|\fB\-\-compiled\-rules\fR] [\fB\-c\fR|\fB\-\-count\fR] [\fB\-\-cpu\-limit\fR] [\fB\-d\fR|\fB\-\-define\fR] [\fB\-\-disable\-console\-logs\fR] [\fB\-w\fR|\fB\-\-disable\-warnings\fR] [\fB\-\-exclude\fR] [\fB\-f\fR|\fB\-\-fast\-scan\fR] [\fB\-\-ignore\-invalid\-rules\fR] [\fB\-I\fR|\fB\-\-ignore\-module\fR] [\fB\-\-include\-dir\fR] [\fB\-\-max\-matches\-per\-pattern\fR] [\fB\-x\fR|\fB\-\-module\-data\fR] [\fB\-n\fR|\fB\-\-negate\fR] [\fB\-\-no\-mmap\fR] [\fB\-o\fR|\fB\-\-output\-format\fR] [\fB\-\-path\-as\-namespace\fR] [\fB\-m\fR|\fB\-\-print\-meta\fR] [\fB\-e\fR|\fB\-\-print\-namespace\fR] [\fB\-s\fR|\fB\-\-print\-strings\fR] [\fB\-g\fR|\fB\-\-print\-tags\fR] [\fB\-\-profiling\fR] [\fB\-r\fR|\fB\-\-recursive\fR] [\fB\-\-relaxed\-re\-syntax\fR] [\fB\-\-scan\-list\fR] [\fB\-z\fR|\fB\-\-skip\-larger\fR] [\fB\-t\fR|\fB\-\-tag\fR] [\fB\-\-verify\-deps\fR] [\fB\-p\fR|\fB\-\-threads\fR] [\fB\-a\fR|\fB\-\-timeout\fR] [\fB\-h\fR|\fB\-\-help\fR] <\fI[NAMESPACE:]RULES_PATH\fR> <\fITARGET_PATH\fR>
 .SH DESCRIPTION
 Scan a file or directory
 .PP
@@ -249,6 +249,14 @@ Skip files larger than the given size
 .TP
 \fB\-t\fR, \fB\-\-tag\fR \fI<TAG>\fR
 Print only rules tagged as TAG
+.TP
+\fB\-\-verify\-deps\fR
+Verify that rule dependencies have not changed
+
+When <RULES_PATH> is a rule package produced by `yr pack`, re\-hash the source
+files recorded in the package manifest and fail if any of them is missing or
+has changed since the package was built. This guarantees that the scan
+results come from the same rule version that the package was built from.
 .TP
 \fB\-p\fR, \fB\-\-threads\fR \fI<NUM_THREADS>\fR
 Use the specified number of threads

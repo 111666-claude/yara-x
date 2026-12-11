@@ -34,7 +34,9 @@ pub fn exec_compile(args: &ArgMatches, config: &Config) -> anyhow::Result<()> {
         .unwrap();
 
     let output_path = args.get_one::<PathBuf>("output").unwrap();
-    let (rules, ignored_rules) = compile_rules(rules_path, args, config)?;
+    let output = compile_rules(rules_path, args, config)?;
+    let rules = output.rules;
+    let ignored_rules = output.ignored_rules;
 
     let output_file = File::create(output_path).with_context(|| {
         format!("can not write `{}`", output_path.display())

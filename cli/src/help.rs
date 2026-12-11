@@ -193,6 +193,34 @@ Examples:
 
 --output-format=ndjson"#;
 
+pub const PACK_LONG_HELP: &str = r#"Compile rules into a verifiable rule package
+
+A rule package is a single file that bundles the compiled rules with a
+manifest recording the SHA-256 of the compiled rules and of every source
+file that contributed to them (including files pulled in via `include`
+statements).
+
+The package is written atomically: it is first created as a temporary file
+and then renamed over the output path, so readers always see either the
+complete previous package or the complete new one, even if the command is
+cancelled midway.
+
+Packages can be passed to `yr scan` with the `--compiled-rules` flag, which
+verifies the package integrity before scanning, and optionally re-checks the
+source hashes with `--verify-deps`."#;
+
+pub const PACK_OUTPUT_LONG_HELP: &str = r#"Output file for the rule package
+
+The file is written atomically: the package is fully written to a temporary
+file in the same directory and then renamed over this path."#;
+
+pub const VERIFY_DEPS_LONG_HELP: &str = r#"Verify that rule dependencies have not changed
+
+When <RULES_PATH> is a rule package produced by `yr pack`, re-hash the source
+files recorded in the package manifest and fail if any of them is missing or
+has changed since the package was built. This guarantees that the scan
+results come from the same rule version that the package was built from."#;
+
 pub const RECURSIVE_LONG_HELP: &str = r#"Walk directories recursively
 
 When <RULES_PATH> is a directory, this option enables recursive directory traversal.

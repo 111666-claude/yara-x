@@ -2,6 +2,7 @@ mod commands;
 mod config;
 mod console;
 mod help;
+mod package;
 mod walk;
 
 #[cfg(test)]
@@ -89,6 +90,7 @@ fn main() -> anyhow::Result<()> {
         Some(("dump", args)) => commands::exec_dump(args),
         Some(("modules", args)) => commands::exec_modules(args),
         Some(("compile", args)) => commands::exec_compile(args, &config),
+        Some(("pack", args)) => commands::exec_pack(args, &config),
         Some(("completion", args)) => commands::exec_completion(args),
         Some(("deps", args)) => commands::exec_deps(args),
         _ => unreachable!(),
